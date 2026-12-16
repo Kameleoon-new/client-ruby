@@ -1,6 +1,32 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## 3.25.0 - 2026-12-16
+### Features
+* Reduced the maximum size of a tracking request from 2.5 MB to 2 MB. Visitors whose data does not fit into a request are sent with the next one.
+* Reduced the default configuration refresh interval (`refresh_interval_minute`) from 60 to 5 minutes.
+* Switched to version 4 of the SDK configuration, where the targeting conditions of a segment form a tree of nested `AND` / `OR` groups.
+* The Cookie targeting condition now supports the "without taking the name into account" operator.
+* Added the `fetch_policy` parameter to [`get_remote_visitor_data`][get_remote_visitor_data]. It allows skipping the request to the Data API when remote visitor data was already fetched for the visitor. A skipped call returns an empty array. The filter is not taken into account: a call is skipped even if the visitor's previous fetch used another filter. Available policies:
+  - `Kameleoon::Types::FetchPolicy.always`: fetches on every call. This is the default.
+  - `Kameleoon::Types::FetchPolicy.per_session`: fetches once per visitor session.
+  - `Kameleoon::Types::FetchPolicy.max_age(max_age_millisecond)`: fetches only if the previous fetch is older than the given number of milliseconds.
+### Bug fixes
+* Fixed an issue where an excluded targeting condition was met when its type was unknown to the SDK or its parameters were invalid (for example, an operator unknown to the SDK). Such a condition is now never met.
+* Fixed an issue where an excluded targeting condition was met when the SDK could not evaluate it. This applies to a condition with an invalid value, and to a condition that refers to a segment or a feature flag that cannot itself be evaluated. Such a condition is now not met when the value or the reference is needed for the visitor.
+* Fixed an issue where a targeting condition with an invalid regular expression raised an error from the SDK methods. Such a condition is now not met, and an error is logged.
+* Fixed an issue where the "Elapsed time since first visit" and "Elapsed time since last visit" conditions compared the elapsed time in seconds with the condition value in milliseconds.
+* Fixed an issue where the Custom data condition with a numeric operator read a non-numeric custom data value as `0`. Such a value is now skipped.
+* The Custom data condition with the "is true" or "is false" operator now ignores the letter case of the custom data value (for example, `True`), as the other SDKs do.
+* Fixed an issue where the Browser condition read the minor part of a version as a number (`90.01` as `90.1`). The version is now read as it is written.
+* Fixed an issue where an update of the SDK configuration during a feature flag evaluation could return the default variation for a feature flag of a mutually exclusive group, or apply the holdout or consent settings of the new configuration. An evaluation now uses one configuration.
+* Fixed an issue where a cookie without a value raised an error in the Cookie targeting condition. Such a cookie is now skipped, as is a custom data value that is `nil`.
+* Fixed an issue where the Custom data condition with the "exact", "among values" or "regular expression" operator did not match a custom data value that is not a string (for example, `42`), or raised an error. Such a value is now read as a string, as with the other operators.
+* Fixed an issue where a custom data value with an invalid byte sequence, or with an encoding that cannot be compared with the condition value, raised an error in the Custom data condition or prevented the other values from matching. The numeric, "is true" and "is false" operators now skip such a value. With the "regular expression" or "contains" operator, the other values are still compared, and if none of them matches, the condition is not met, whether it is included or excluded. The Cookie condition handles such a cookie value in the same way, and such a cookie name too, unless the value of that cookie does not match the condition value: then the cookie is ignored. A regular expression that times out on a value or a cookie name, when the application sets `Regexp.timeout`, is handled in the same way.
+* Fixed an issue where adding the mapping identifier custom data again reset the state of the visitor already linked to the user ID. Such a visitor is now kept.
+
+[get_remote_visitor_data]: https://docs.kameleoon.com/developer-docs/sdks/web-sdks/ruby-sdk#get_remote_visitor_data
+
 ## 3.24.0 - 2026-11-23
 ### Features
 * Added the "greater than or equal to" (`>=`) and "less than or equal to" (`<=`) operators to the following targeting conditions:
